@@ -81,6 +81,11 @@ def main(argv=None):
     sub.add_parser("evaluate", help="Compare three gates on contract labels")
     sub.add_parser("risk", help="Compare two synthetic batches")
     sub.add_parser("cost", help="Replay synthetic receipts and pricing")
+    dash = sub.add_parser("dashboard", help="Open the local dashboard or export a static demo")
+    dash.add_argument("--port", type=int, default=8765, help="Loopback port (default 8765)")
+    dash.add_argument(
+        "--export", action="store_true", help="Write the synthetic HTML demo to stdout"
+    )
     args = parser.parse_args(argv)
     try:
         if args.command == "check":
@@ -91,6 +96,21 @@ def main(argv=None):
         elif args.command == "demo":
             for item in demo():
                 emit(item)
+        elif args.command == "dashboard":
+            from .dashboard import page, serve
+
+            if args.export:
+                sys.stdout.buffer.write(page(live=False))
+            elif 1 <= args.port <= 65535:
+                try:
+                    serve(args.port)
+                except OSError:
+                    print(
+                        "Cannot serve the local dashboard. Try another --port.", file=sys.stderr
+                    )
+                    return 2
+            else:
+                parser.error("Invalid port")
         elif args.command == "evaluate":
             emit(evaluate())
         elif args.command == "risk":

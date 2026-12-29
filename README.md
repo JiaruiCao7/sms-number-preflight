@@ -6,7 +6,11 @@
 
 A Hong Kong mobile number can contain a zero. A plus sign can be required on one interface and forbidden on another. A well-formed fixed-line number can fail a specific SMS route. Each case calls for a different response to the customer.
 
-This Python library and CLI make a three-way decision, return the supporting evidence and keep the original string intact. They run offline after installation. There is no sender, probing, remote lookup or real billing integration.
+The Python library, CLI and bilingual dashboard explain each decision and preserve the original input. Checks run offline. The project never sends a message, probes a handset, queries a live network or bills a customer.
+
+**[Try the offline dashboard](examples/dashboard.html)** · [Dashboard guide](docs/dashboard.md)
+
+On GitHub, choose **Download raw file** on the linked file, then open `dashboard.html` locally in a modern browser. No installation is needed for the synthetic demo. In **Number check**, switch **Plus under plus** to **Digits only** and watch the reason change. To process your own input locally, install the Python package below.
 
 [中文设计说明](docs/guide.zh-CN.md) · [Rule evidence](docs/evidence.md) · [Evaluation and costs](docs/measurement.md) · [Metadata and rollback](docs/maintenance.md)
 
@@ -26,6 +30,16 @@ python -m unittest discover -s tests -v
 ```
 
 On Windows PowerShell, activate with `.\.venv\Scripts\Activate.ps1`. For redirected input use `Get-Content examples/input.csv | sms-preflight batch --format csv`. Use UTF-8 input and preserve text columns when exporting CSV. The demo generates synthetic test strings in memory. Never send them, as a generated string could coincide with a subscriber.
+
+### Start the dashboard
+
+```bash
+python -m sms_preflight dashboard
+```
+
+Open [127.0.0.1:8765](http://127.0.0.1:8765/) on the same machine. Stop with **Ctrl+C**. Choose **Run check** for one original string or **Batch check → Run locally** for CSV or JSONL. The local service returns a redacted report. It binds only to loopback. Keep it off public networks.
+
+The overview starts with **simulated traffic**. Choose **Batch check → Open 25 test cases** to count each case once. Click a decision, then a reason, to see which records need correction or route review. In **Delivery & cost**, move the slider to see why a higher submitted delivery rate can coexist with exactly 80 confirmed deliveries.
 
 ### What the demo checks
 
@@ -115,6 +129,7 @@ The risk example compares 2/4 with 200/400 in the same cohort. The cost example 
 
 - [Engine](sms_preflight/engine.py) and [policy](sms_preflight/policy.json) cover CN, MY, HK, IT and four reviewed NANP areas in US, CA and PR. Other areas defer. The three HK block examples are deliberately sparse.
 - [Batch risk](sms_preflight/risk.py) and [funnel and charges](sms_preflight/funnel.py) use [synthetic parameters](sms_preflight/experiment.json). They have no path into recipient decisions.
+- [Dashboard](sms_preflight/dashboard.py) assembles the [interface](sms_preflight/ui) and synthetic replay from the same engine used by the CLI. The [portable HTML](examples/dashboard.html) is regenerated and compared in CI.
 - [Tests](tests), [CLI examples](examples) and [CI](.github/workflows/ci.yml) support independent replay.
 - [Evidence](docs/evidence.md) records the sources and uncertainties. This project has no live portability, activation, current assignment, SIM, consent or recipient-level delivery database.
 

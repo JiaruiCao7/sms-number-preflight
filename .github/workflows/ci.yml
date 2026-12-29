@@ -20,6 +20,16 @@ jobs:
       - run: python -m pip install --no-deps .
       - run: python -m pip check
       - run: python -m unittest discover -s tests -v
+      - name: Verify the dashboard from the installed package
+        run: |
+          repo="$PWD"
+          node --check sms_preflight/ui/app.js
+          cd "$RUNNER_TEMP"
+          sms-preflight dashboard --export > dashboard.html
+          PREFLIGHT_HTML="$PWD/dashboard.html" node --test "$repo/tests/dashboard.test.cjs"
+          if [ "${{ matrix.python }}" = "3.12" ]; then
+            cmp "$repo/examples/dashboard.html" dashboard.html
+          fi
       - name: Smoke-test installed package and redacted examples
         run: |
           repo="$PWD"
