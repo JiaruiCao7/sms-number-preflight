@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sms-number-preflight"
+version = "0.1.0"
+description = "Offline, evidence-aware A2P SMS recipient checks with unchanged handoff"
+requires-python = ">=3.10"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+dependencies = ["phonenumbers==9.0.46"]
+
+[project.scripts]
+sms-preflight = "sms_preflight.cli:main"
+
+[tool.setuptools]
+packages = ["sms_preflight"]
+
+[tool.setuptools.package-data]
+sms_preflight = ["policy.json", "experiment.json"]
+
+[tool.ruff]
+line-length = 96
+target-version = "py310"

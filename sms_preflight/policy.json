@@ -1,0 +1,24 @@
+{
+  "version": "2026.12.29.1",
+  "snapshot": "2026-12-29",
+  "upstream_date": "2026-12-16",
+  "port_date": "2026-12-21",
+  "metadata": "9.0.46",
+  "review_by": "2027-01-28",
+  "default_mode": "digits",
+  "default_route": "sandbox",
+  "regions": ["CN", "MY", "HK", "US", "CA", "PR", "IT"],
+  "idd": {"CN": "00", "MY": "00", "US": "011", "CA": "011", "PR": "011", "IT": "00"},
+  "routes": {
+    "sandbox": {"modes": ["digits", "plus", "idd", "national"], "evidence": "D1"},
+    "digits-only": {"modes": ["digits"], "evidence": "D2"},
+    "plus-hk": {"modes": ["plus"], "block_hk_fixed": true, "evidence": "D3"}
+  },
+  "nanp_reviewed": {"202": "US", "416": "CA", "787": "PR", "939": "PR"},
+  "nanp_toll_free": ["800", "833", "844", "855", "866", "877", "888"],
+  "hk_blocks": {
+    "5470": {"kind": "MOBILE", "holder": "HKT", "from": "2026-12-01"},
+    "2120": {"kind": "FIXED_LINE", "holder": "UNKNOWN", "from": "2026-12-01"},
+    "3120": {"kind": "FIXED_LINE", "holder": "PCCW-HKT / HKT", "from": "2026-12-01"}
+  }
+}

@@ -1,0 +1,3 @@
+phonenumbers==9.0.46 \
+    --hash=sha256:d136471fcdcffcb335afe2707fbb741cc6e607186ca0e067922714a4ff352b83 \
+    --hash=sha256:8d06606ae07b942d7b0824f22ca07e42e434ab13d3fc72a2ae7f4f577c4f0dfb

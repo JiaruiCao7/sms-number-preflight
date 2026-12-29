@@ -1,0 +1,14 @@
+{
+  "version": "synthetic-1",
+  "risk": {
+    "min_windows": 4, "min_history_known": 200, "min_known": 40,
+    "min_coverage": 0.8, "z": 1.96, "share_shift": 0.15, "volume_factor": 2,
+    "cost_factor": 2, "concentration_shift": 0.25, "otp_drop": 0.15
+  },
+  "billing": {
+    "window_hours": 24, "currency": "demo credits",
+    "customer": {"trigger": "accepted", "basis": "request", "unit": "0.050", "failure_fee": "0.000", "bill_retries": false, "refund_failed": true},
+    "supplier": {"trigger": "submitted", "basis": "segment", "unit": "0.018", "failure_fee": "0.002", "bill_retries": true, "refund_failed": false},
+    "per_query": "0.004", "per_review": "0.025", "per_false_block": "1.000"
+  }
+}
