@@ -1,4 +1,4 @@
-"""Synthetic, aggregate-only review signals. No individual decision dependency."""
+"""Flag changes in a synthetic batch without changing any recipient decision."""
 
 from __future__ import annotations
 
@@ -132,7 +132,7 @@ def assess(history: list[Window], now: Window, config=None):
 
 def example():
     key = ("demo", "CN", "otp", "weekday-10-local")
-    # The target is an abstract provider, chosen independently of national statistics.
+    # The example uses a fictional provider and its own history for comparison.
     history = [
         Window(key, 100, Mix(x, 100), Mix(18, 90), 10, 3, 80, 100) for x in (19, 21, 20, 20)
     ]

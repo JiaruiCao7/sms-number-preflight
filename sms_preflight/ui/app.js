@@ -1,5 +1,5 @@
 "use strict";
-// One in-memory workspace per tab. The static export contains only masked fixtures.
+// Each tab keeps its own results in memory. The offline file contains masked examples.
 function createDashboard(DATA) {
   const $ = (sel) => document.querySelector(sel);
   const all = (sel) => Array.from(document.querySelectorAll(sel));
@@ -37,7 +37,7 @@ function createDashboard(DATA) {
     NPA_UNREVIEWED: ["Unreviewed area code", "区号待核实"],
     NON_GEOGRAPHIC: ["Service number", "非地理服务号"],
     REGION_REQUIRED: ["Missing default region", "缺少默认地区"],
-    ORIGIN_REQUIRED: ["Missing dialing origin", "缺少拨号来源地"],
+    ORIGIN_REQUIRED: ["Missing dialling origin", "缺少拨号来源地"],
     PARSE_CHANGED_INPUT: ["Parser changed digits", "解析改变了数字"],
     PLAN_UNCONFIRMED: ["Unconfirmed range", "号段待确认"],
     BAD_CC_START: ["Calling code required", "呼叫码错误"],
@@ -423,7 +423,7 @@ function createDashboard(DATA) {
       })
       .join("")}</div>`;
   }
-  // A row ordinal is not a timestamp. Rank decision reasons for untimed batches.
+  // A row number tells us the order only. For batches without dates, show reasons.
   function breakdown() {
     const groups = new Map();
     let size = 0;
@@ -448,7 +448,7 @@ function createDashboard(DATA) {
       .join("");
     return `<section class="panel"><div class="panelhead split wrap"><h2>${t("Top reasons", "主要决策原因")}</h2>
       ${pick("curve", choices, selected, t("Decision scope", "统计范围"), "mini")}</div>
-      <div class="ranklist">${bars || `<div class="empty">${t("No checks match this decision.", "该决定下没有记录。")}</div>`}</div>
+      <div class="ranklist">${bars || `<div class="empty">${t("No requests have this decision.", "该决定下没有记录。")}</div>`}</div>
       ${ranked.length > 5 ? `<button class="link allreasons" data-filter="${selected}">${t("See all", "查看全部")} ${ranked.length} ${t("reasons", "种原因")}</button>` : ""}
     </section>`;
   }
@@ -577,7 +577,7 @@ function createDashboard(DATA) {
     String(row.id).padStart(source === "traffic" ? 6 : 4, "0");
   function tableRows(rows, short) {
     if (!rows.length)
-      return `<div class="empty">${t("No matching checks. Change the filters or search term.", "没有符合条件的记录，请调整筛选条件。")}</div>`;
+      return `<div class="empty">${t("No matches. Try a different filter or search term.", "没有符合条件的记录，请调整筛选条件。")}</div>`;
     const heads = [
       t("Recipient", "收件号码"),
       t("Destination", "编号地区"),
@@ -710,7 +710,7 @@ function createDashboard(DATA) {
     D2: ["Digits-only route", "纯数字通道"],
     D3: ["HK route policy", "香港通道政策"],
     P1: ["E.164", "E.164"],
-    P2: ["Dialing context", "拨号环境"],
+    P2: ["Dialling context", "拨号环境"],
     P3: ["Italian geographic plan", "意大利地理号码"],
     L1: ["Number metadata", "号码元数据"],
     H1: ["HK structure", "香港号码结构"],
@@ -760,7 +760,7 @@ function createDashboard(DATA) {
       .map((k) => `<span class="tag">${k} · ${t(...tips[k])}</span>`)
       .join("")}</div>
     <p class="fine">${t("Rules", "规则")} ${esc(r.rules)} · phonenumbers ${esc(r.library)}</p>
-    ${detail ? `<a class="link" href="${site}/blob/main/docs/evidence.md" target="_blank" rel="noopener noreferrer">${t("Read evidence register", "查看证据表")}${ico("ext", 15)}</a>` : ""}`;
+    ${detail ? `<a class="link" href="${site}/blob/main/docs/evidence.md" target="_blank" rel="noopener noreferrer">${t("Check the sources", "查看证据表")}${ico("ext", 15)}</a>` : ""}`;
   }
   function chooseCase(i) {
     const item = DATA.catalog[i];
@@ -811,7 +811,7 @@ function createDashboard(DATA) {
       }
       ${
         c.custom
-          ? `<label>${t("Original number", "原始号码")}<textarea id="raw" rows="2" autocomplete="off" spellcheck="false" ${busy ? "disabled" : ""} placeholder="${t("Enter the exact submitted string", "请输入未经改写的原始号码")}"></textarea></label>`
+          ? `<label>${t("Original number", "原始号码")}<textarea id="raw" rows="2" autocomplete="off" spellcheck="false" ${busy ? "disabled" : ""} placeholder="${t("Enter the number exactly as submitted", "请输入未经改写的原始号码")}"></textarea></label>`
           : `<label>${t("Synthetic test case", "合成测试案例")}${pick(
               "sample",
               DATA.catalog.map((x, i) => [i, caseName(i)]),
@@ -826,7 +826,7 @@ function createDashboard(DATA) {
         c.mode,
         "Format",
       )}</label>
-      ${["idd", "national"].includes(c.mode) ? `<label>${c.mode === "idd" ? t("Dialing origin", "拨号来源地") : t("Default region", "默认地区")}${pick("context", [["", t("Unspecified", "未指定")], ...contexts.map((k) => [k, country(k)])], c.context, "Region")}</label>` : ""}
+      ${["idd", "national"].includes(c.mode) ? `<label>${c.mode === "idd" ? t("Dialling origin", "拨号来源地") : t("Default region", "默认地区")}${pick("context", [["", t("Unspecified", "未指定")], ...contexts.map((k) => [k, country(k)])], c.context, "Region")}</label>` : ""}
       <label>${t("Downstream route", "下游通道")}${pick(
         "route",
         Object.keys(DATA.policy.routes).map((k) => [k, routeLabel(k)]),
@@ -836,24 +836,24 @@ function createDashboard(DATA) {
       <div class="row wrap">${c.custom ? button("validate", busy ? t("Checking…", "检查中…") : t("Check locally", "本机检查"), "check", "btn primary", busy ? "disabled" : "") : button("restore", t("Restore case", "恢复默认条件"), "reset")}
       ${r ? button("details", t("All evidence", "全部证据"), "log") : ""}</div>
       ${error ? `<p role="alert" class="warning">${error}</p>` : ""}
-      ${note(c.custom ? t("The input goes only to the local Python process. No message is sent. The input clears after checking.", "仅向本机 Python 进程提交输入，不发送短信。检查后将清空输入。") : t("Try changing the input contract or route. Each combination replays a masked Python test case.", "切换格式或通道即可查看同一号码的决定。每种组合都来自 Python 引擎的脱敏回放。"))}
-      ${DATA.live ? "" : `<p class="fine">${t("To check a custom number, start the installed local edition with", "如需检查自定义号码，请在本机安装后运行")} <code>sms-preflight dashboard</code></p>`}
-    </section><section class="panel">${r ? decision(r) : `<div class="empty">${ico("check", 34)}${t("Run a check to see the decision and evidence.", "检查后将在这里显示决定和证据。")}</div>`}</section>
+      ${note(c.custom ? t("The number stays on this computer. The form clears when you run the check. No SMS is sent.", "号码只交给本机的 Python 进程。发起检查时输入框会清空，不发送短信。") : t("Keep the number the same. Change the format or route and see which check makes the difference.", "切换格式或通道即可查看同一号码的决定。每种组合都来自 Python 引擎的脱敏回放。"))}
+      ${DATA.live ? "" : `<p class="fine">${t("To check a new number, install the package and run", "如需检查自定义号码，请在本机安装后运行")} <code>sms-preflight dashboard</code></p>`}
+    </section><section class="panel">${r ? decision(r) : `<div class="empty">${ico("check", 34)}${t("Run a check to see the decision and what led to it.", "检查后将在这里显示决定和证据。")}</div>`}</section>
   </div>`;
   }
   function batchPage() {
     const instructions = rawBatch
       ? t(
-          "Select a UTF-8 CSV with a raw_number header, or JSONL with one request per line. The Python engine runs on this computer.",
+          "Choose a UTF-8 CSV with a raw_number column or a JSONL file with one request per line. Python checks it on this computer.",
           "选择 UTF-8 CSV（含 raw_number 表头）或每行一条请求的 JSONL 文件。Python 引擎在本机运行。",
         )
       : t(
-          "Open a redacted JSONL result from the batch CLI. The file stays in this browser tab.",
+          "Choose the redacted JSONL file from sms-preflight batch. This tab reads it locally.",
           "打开批量命令行工具输出的脱敏 JSONL 报告。文件仅在当前浏览器标签页中读取。",
         );
     return `<div class="cols">
     <section class="panel stack form"><h2>${t("Explore a batch", "查看批次")}</h2>
-      <p>${t("Inspect the 25 distinct scenarios once each, without the simulated traffic weights.", "每个合成案例仅展示一次，共 25 个案例，不含模拟流量权重。")}</p>
+      <p>${t("Count each of the 25 examples once and see why it passed, failed or needs review.", "每个合成案例仅展示一次，共 25 个案例，不含模拟流量权重。")}</p>
       ${button("cases", t("Open 25 test cases", "查看 25 个案例"), "batch", "btn primary")}
       <div class="divider"></div><h3>${t("Your own checks", "自己的检查记录")}</h3>
       ${
@@ -874,12 +874,12 @@ function createDashboard(DATA) {
       ${loaded.length ? button("openBatch", t("View imported results", "查看已导入结果"), "log") : ""}
     </section>
     <section class="panel stack form"><h2>${t("Run the Python engine locally", "在本机运行 Python 引擎")}</h2>
-      <p>${t("After installing the project, open the local dashboard to check single numbers or CSV and JSONL batches.", "安装项目后，启动本机仪表盘，即可检查单号或导入 CSV 和 JSONL 批次。")}</p>
+      <p>${t("Once you’ve installed the package, run this command to check one number or a CSV or JSONL file.", "安装项目后，启动本机仪表盘，即可检查单号或导入 CSV 和 JSONL 批次。")}</p>
       <pre>sms-preflight dashboard</pre>
-      <p>${t("Or generate a redacted report with the CLI, then choose it here.", "也可直接生成脱敏报告，然后在这里选择报告文件。")}</p>
+      <p>${t("You can also create a redacted report in the terminal and open it here.", "也可直接生成脱敏报告，然后在这里选择报告文件。")}</p>
       <pre>sms-preflight batch --format csv &lt; input.csv &gt; checks.jsonl</pre>
       <a class="link" target="_blank" rel="noopener noreferrer" href="${site}#try-it-in-two-minutes">${t("Installation instructions", "安装说明")} ${ico("ext", 15)}</a>
-      ${note(t("Only the overview and request log use imported records. The risk, billing and benchmark experiments always use synthetic data.", "仅总览和请求记录会使用导入结果。风险、计费和方案对比始终使用模拟数据。"))}
+      ${note(t("Your file updates Overview and Request log only. Batch risk, Delivery & cost and Benchmarks use separate examples.", "仅总览和请求记录会使用导入结果。风险、计费和方案对比始终使用模拟数据。"))}
     </section></div>`;
   }
   const signalNames = {
@@ -929,7 +929,7 @@ function createDashboard(DATA) {
     <div class="row wrap">${r.signals.map((k) => `<span class="pill REVIEW"><i class="dot"></i>${t(...signalNames[k])}</span>`).join("") || t("No signals at this sample size.", "该样本量下未触发预警。")}</div>
     ${possible ? meter(t("Verified per issued OTP", "按发出计算校验率"), 100 * possible.observed, "var(--orange)", t("vs", "对比") + " " + percent(possible.baseline, 1)) : ""}
     <div class="row wrap">${r.notes.map((k) => `<span class="tag">${signalNames[k] ? t(...signalNames[k]) : esc(k)}</span>`).join("")}</div>
-    ${note(t("Compare the same customer, destination, OTP use and time slot across four windows. Confirm campaign timing and billing changes. A share of 50% alone cannot establish fraud or block a recipient.", "对比同一客户、目的地、验证码业务及时段的四个历史窗口，核实活动和计费变化。只凭 50% 占比不能判定盗刷或拒绝单号。"))}</section>`;
+    ${note(t("2 in 4 and 200 in 400 both give 50%. Compare coverage across four similar periods for the same customer, destination and OTP use. Check campaigns and charges. A share alone can’t establish fraud or justify blocking a number.", "4 条里有 2 条，400 条里有 200 条，占比都是 50%。先看覆盖率，再对比同一客户、目的地、验证码业务及时段的四个历史窗口，核实活动和计费变化。单凭占比不能判定盗刷或拒绝单号。"))}</section>`;
   }
   function simulation() {
     const { metrics: m, charges: c } = DATA.sweep[held],
@@ -952,11 +952,11 @@ function createDashboard(DATA) {
     const price = DATA.cost.assumptions,
       otp = cohort.otp;
     return `<div class="cols">
-    <section class="panel stack form"><h2>${t("What changes when we hold requests?", "少提交一些请求，会改变什么？")}</h2>
-      <p>${t("Start with 100 requests, 80 confirmed deliveries and 20 known failures. Move the slider to withhold some of those failures.", "假设有 100 条原始请求，80 条确认送达，20 条已知失败。拖动滑块拦下部分已知失败请求。")}</p>
+    <section class="panel stack form"><h2>${t("Did more messages get through?", "送达率提高了，多送达了几条？")}</h2>
+      <p>${t("Of 100 requests, 80 had delivery confirmations and 20 failed. Move the first slider to hold back some known failures. Watch the count as well as the rate.", "假设有 100 条原始请求，80 条确认送达，20 条已知失败。拖动滑块拦下部分已知失败请求。")}</p>
       <label><span class="split">${t("Failures withheld", "拦下的失败请求")} <output id="countHeld">${held}</output></span><input type="range" min="0" max="20" value="${held}" id="held"></label>
       <label><span class="split">${t("Additional false-block cost", "额外误拦代价")} <output id="costLoss">${loss.toFixed(2)}</output></span><input id="loss" type="range" min="0" max="1" step=".05" value="${loss}"></label>
-      ${note(t("All amounts use demo credits. The cost sensitivity leaves delivery outcomes fixed. In practice, the delivery outcome of a blocked request is unknown.", "单位为模拟计费点。误拦代价只用于成本敏感性分析。实际被拦截的请求没有投递结果。"))}
+      ${note(t("The second slider only changes the cost in demo credits. In practice, we can’t know whether a request we blocked would have reached the recipient.", "单位为模拟计费点。误拦代价只用于成本敏感性分析。实际被拦截的请求没有投递结果。"))}
       <details><summary>${t("Pricing assumptions", "计费假设")}</summary><p>${t("Customer fee per accepted request with failed deliveries refunded", "受理后按请求向客户收费，失败退款")} · ${price.customer.unit}</p><p>${t("Supplier fee per submitted segment including retries", "按提交分段向供应商结算，含重试")} · ${price.supplier.unit} + ${price.supplier.failure_fee} ${t("per failed attempt", "每次失败的额外费用")}</p></details>
     </section>
     <section class="panel stack form" id="simulation" aria-live="polite">${simulation()}</section>
@@ -969,7 +969,7 @@ function createDashboard(DATA) {
       ],
       feedback ? "on" : "off",
     )}</div>
-    <p>${t("Separate six-request sample with segment receipts, a retry and a late event.", "独立的 6 条请求示例，包含分段、重试和迟到回执。")}</p>
+    <p>${t("These six requests form a separate example. One needed a retry. A segment receipt for another arrived at hour 25.", "这里单独回放 6 条请求。其中一条重试过，另一条的第二段回执在第 25 小时才到。")}</p>
     <div class="mini-grid">${[
       ["Original", "原始请求", cohort.original],
       ["Submitted", "提交", cohort.submitted],
@@ -984,7 +984,7 @@ function createDashboard(DATA) {
     <div class="cols compact">${meter(t("Conclusive DLR per accepted", "受理后的明确回执率"), cohort.conclusive_dlr_per_100_accepted)}
     ${meter(t("Entries per issued OTP", "按发出计算回填率"), feedback ? otp.entered_per_100_issued : null, "var(--green)")}
     ${meter(t("Verified per issued OTP", "按发出计算校验率"), feedback ? otp.verified_per_100_issued : null, "var(--green)")}</div>
-    ${note(t("Carrier receipts alone cannot tell you whether someone entered a code. The optional example joins synthetic application events to the same requests.", "运营商回执无法说明用户是否填写验证码。切换至含回填数据后，将对同一批请求关联模拟的应用事件。"))}</section>`;
+    ${note(t("Switch between the two views. The receipts stay the same. Only the simulated app events tell us whether someone entered a code and whether it passed verification.", "运营商回执无法说明用户是否填写验证码。切换至含回填数据后，将对同一批请求关联模拟的应用事件。"))}</section>`;
   }
   function benchmark() {
     const g = DATA.evaluation;
@@ -1004,7 +1004,7 @@ function createDashboard(DATA) {
         ),
       )
       .join("")}
-    ${note(t("Five cases should pass, three require review and nine should be rejected under their declared contracts. These cases test coverage and cannot estimate field accuracy.", "五个案例应放行，三个应复核，九个应拒绝。结果反映既定规则的覆盖情况，无法估算线上准确率。"))}
+    ${note(t("The 17 cases cover five passes, three reviews and nine rejections. They tell us which rules work on these examples. We’d need independent traffic data to estimate accuracy.", "五个案例应放行，三个应复核，九个应拒绝。结果反映既定规则的覆盖情况，无法估算线上准确率。"))}
   </section>
   <section class="panel log"><div class="panelhead split"><h2>${t("Decision audit", "决策复核")}</h2></div><div class="tablewrap"><table><thead><tr>${[t("Method", "方案"), t("Correct blocks", "正确拦截"), t("False blocks", "误拦"), t("Missed blocks", "漏拦"), t("Review share", "复核率")].map((x) => `<th>${x}</th>`).join("")}</tr></thead>
     <tbody>${Object.entries(g)
@@ -1013,8 +1013,8 @@ function createDashboard(DATA) {
           `<tr><td>${labels[k]}</td><td>${r.correct_blocks}</td><td>${r.false_blocks}</td><td>${r.missed_blocks}</td><td>${percent(r.review_share, 1)}</td></tr>`,
       )
       .join("")}</tbody></table></div></section>
-    <section class="panel stack form"><h2>${t("What the library missed", "单用号码库会遗漏什么")}</h2>
-      <p>${t("The library can parse a plus sign, separators or a normalized copy. It cannot know the agreed API syntax or the selected route. Try the same masked recipient under different contracts.", "号码库可以解析加号、分隔符或规范化的副本，却无法知道约定的接口和实际通道。试试同一个收件号码在不同合同下的结果。")}</p>
+    <section class="panel stack form"><h2>${t("Why did six requests get through?", "单用号码库会遗漏什么")}</h2>
+      <p>${t("Four broke the agreed input format. Two needed a route check. Try one of each below and change just the format or the route.", "仅用号码库漏掉的 6 条里，4 条不符合接口格式，2 条受通道限制。下面各有一个例子。保持号码不变，试着只改接口格式或下游通道。")}</p>
       <div class="row wrap">${button("try", t("Plus under digits", "纯数字接口收到加号"), "check", "btn", 'data-idx="1"')}${button("try", t("Fixed line restriction", "固网通道限制"), "check", "btn", 'data-idx="5"')}</div></section>`;
   }
   function rulebook() {
@@ -1028,15 +1028,15 @@ function createDashboard(DATA) {
             `<div class="stack smallgap"><div>${pill(k)}</div><p>${
               [
                 t(
-                  "Keep the original string after the applicable checks pass. Delivery, activation and consent remain unverified.",
+                  "The request passed these checks. Keep the original number. We still don’t know if it’s active, whether we have consent or if the SMS will arrive.",
                   "检查通过时保留原串，送达、在网和用户授权仍需另行判断。",
                 ),
                 t(
-                  "Resolve missing context, unsupported services, conflicting evidence or stale metadata.",
+                  "Check what’s missing. You may need the dialling origin, service rules or a current source that resolves a disagreement.",
                   "核实缺失的上下文、特殊服务、证据冲突和过期的元数据。",
                 ),
                 t(
-                  "Return a precise input, numbering or route conflict. Never repair a recipient automatically.",
+                  "Explain which format, numbering rule or route caused the rejection. Leave the number unchanged.",
                   "返回具体的输入错误、编号冲突或通道限制，绝不自动修号。",
                 ),
               ][i]
@@ -1055,14 +1055,14 @@ function createDashboard(DATA) {
       ]
         .map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`)
         .join("")}</dl>
-      ${note(t("Local checks use UTC. An expired metadata snapshot sends dependent requests to review. The example replay uses a fixed policy date.", "本机检查使用 UTC。快照过期后，依赖该快照的请求将转复核。合成回放使用固定规则日期。"))}
+      ${note(t("The examples use fixed dates. New checks use today’s UTC date. Once a snapshot expires, checks that need it go to review.", "本机检查使用 UTC。快照过期后，依赖该快照的请求将转复核。合成回放使用固定规则日期。"))}
       <a class="link" href="${site}/blob/main/docs/evidence.md" target="_blank" rel="noopener noreferrer">${t("Evidence register", "证据与来源表")}${ico("ext", 16)}</a>
     </section></div>
     <section class="panel stack form"><h2>${t("Route profiles", "模拟通道")}</h2>
       <div class="cols compact">${Object.keys(p.routes)
         .map(
           (k, i) =>
-            `<div><h3>${routeLabel(k)}</h3><p>${[t("Accepts all four declared input modes in this simulation.", "在模拟场景中接受四种已声明的输入模式。"), t("Requires an international number in ASCII digits without a plus sign or dialing prefix.", "只接受不含加号和国际拨号前缀的纯数字国际号码。"), t("Requires a plus sign and blocks corroborated Hong Kong fixed lines on this route.", "要求加号格式，并限制有证据支持的香港固网号码。")][i]}</p></div>`,
+            `<div><h3>${routeLabel(k)}</h3><p>${[t("Accepts all four input formats in this demo.", "在模拟场景中接受四种已声明的输入模式。"), t("Start with the calling code and use digits 0–9. Leave out the plus sign and international dialling prefix.", "只接受不含加号和国际拨号前缀的纯数字国际号码。"), t("Requires a leading +. This route rejects a Hong Kong fixed line when the block and the number type agree.", "要求加号格式，并限制有证据支持的香港固网号码。")][i]}</p></div>`,
         )
         .join("")}</div>
     </section>`;
@@ -1070,26 +1070,26 @@ function createDashboard(DATA) {
   function infoText() {
     if (helpTopic === "mix")
       return t(
-        "Each original request contributes once. Allowed means the stated preflight checks passed. Review means more evidence is needed. A rejection can apply to the route even if the number is valid.",
+        "Each request counts once. Allowed means the request passed these checks. Review means we need more evidence. If a request was rejected, check whether the restriction applies to the route.",
         "每条原始请求只计一次。放行表示通过预检，待复核表示缺少必要证据。即使号码有效，当前通道也可能拒绝请求。",
       );
     if (helpTopic === "risk")
       return t(
-        "The illustrative share signal requires four windows, 200 known historical observations, 40 current observations, 80% coverage, a 15-point rise and separated Wilson intervals. Other flags check volume, cost, prefix concentration and verification. They never change a single-number decision.",
+        "The example compares four periods with at least 200 known cases in total against at least 40 known cases now. Both groups need 80% coverage. The share must rise by 15 percentage points or more and the Wilson intervals must be separate. Volume, cost, prefix concentration and verification have their own checks. None changes a recipient’s decision.",
         "占比预警示例要求四个窗口、历史至少 200 条和当前至少 40 条已知记录、80% 覆盖率、至少 15 个百分点的增幅以及不重叠的 Wilson 区间。另有流量、成本、号段集中度和验证转化预警。所有信号均不影响单号判断。",
       );
     if (source === "import" && ["home", "log"].includes(view))
       return t(
-        "This tab shows the imported redacted records in file order. There is no traffic history. Resetting to demo traffic clears the imported results.",
+        "The rows follow the order in your file. There’s no traffic history for this batch. Choose Demo traffic to clear the imported results.",
         "按原文件顺序展示导入的脱敏结果，没有历史流量。重置为演示流量时将清空导入结果。",
       );
     if ((view === "check" && config.custom) || (view === "batch" && rawBatch))
       return t(
-        "The local edition posts to the loopback Python process on this device. It returns a redacted report and never sends SMS.",
+        "Python checks your input on this computer and returns a redacted report. No SMS is sent.",
         "本地版仅向当前设备的 Python 进程提交请求，只返回脱敏报告，不发送短信。",
       );
     return t(
-      "The dashboard replays 25 synthetic cases using the Python rules. Volumes, timestamps and changes are illustrative weights on a fictional calendar. All dates use the same rule snapshot, except the expiry case. Risk, cost and benchmark pages use independent synthetic experiments.",
+      "The demo repeats 25 Python examples across a fictional calendar. Counts, times and trends are simulated. One example tests an expired policy. The others use the review date. Batch risk, Delivery & cost and Benchmarks each use their own synthetic data.",
       "仪表盘回放 25 个 Python 合成案例。流量、时间戳和增减均为虚构演示，除过期案例外统一使用同一规则快照。风险、费用和方案对比使用独立合成实验。",
     );
   }
@@ -1097,7 +1097,7 @@ function createDashboard(DATA) {
     helpTopic = topic;
     const d = $("#sheet");
     d.className = row ? "detail" : "about";
-    d.innerHTML = `<div class="panelhead split"><h2 id="sheetTitle">${row ? (row.standalone ? t("Check details", "检查详情") : idOf(row)) : t("About these data", "数据说明")}</h2>${button("close", "", "x", "iconbtn", `aria-label="${t("Close", "关闭")}"`)}</div>
+    d.innerHTML = `<div class="panelhead split"><h2 id="sheetTitle">${row ? (row.standalone ? t("Check details", "检查详情") : idOf(row)) : t("Where the data come from", "数据说明")}</h2>${button("close", "", "x", "iconbtn", `aria-label="${t("Close", "关闭")}"`)}</div>
   ${
     row
       ? `<div class="split wrap subhead"><strong class="mono">${row.mask || t("Redacted input", "已脱敏")}</strong><span class="meta">${modeLabel(row.report.mode)} · ${routeLabel(row.report.route)}</span></div>
@@ -1166,7 +1166,7 @@ function createDashboard(DATA) {
             : t("Synthetic examples · no SMS sent", "合成示例 · 不发送短信");
     $("#main").innerHTML =
       heading() +
-      `<div class="stack">${inner}</div><footer class="footer"><span>${footer}</span>${button("data", t("About these data", "数据说明"), "info", "link")}</footer>`;
+      `<div class="stack">${inner}</div><footer class="footer"><span>${footer}</span>${button("data", t("Where the data come from", "数据说明"), "info", "link")}</footer>`;
     if (view === "home") {
       drawPlot();
       bindMix(counts());
@@ -1245,7 +1245,7 @@ function createDashboard(DATA) {
     } catch {
       if ($("#raw") === pending)
         error = t(
-          "Check failed. Verify that the local engine is running.",
+          "The check failed. Make sure the local dashboard is still running.",
           "检查失败，请确认本地引擎正在运行。",
         );
     } finally {
@@ -1305,11 +1305,11 @@ function createDashboard(DATA) {
       library: safe(row.library, /^\d+\.\d+\.\d+$/),
       target: safe(row.target, /^[A-Z_]{1,42}$/),
       next_step: {
-        INVALID_INPUT: "Confirm the input contract and resubmit.",
+        INVALID_INPUT: "Check the agreed format and ask for a new submission.",
         NUMBER_PLAN_CONFLICT: "Check the applicable numbering plan before resubmitting.",
-        ROUTE_UNSUPPORTED: "Choose a compatible route for the unchanged input.",
-        PREFLIGHT_PASSED: "Keep the original input. Delivery remains unverified.",
-        INSUFFICIENT_EVIDENCE: "Confirm evidence and context before proceeding.",
+        ROUTE_UNSUPPORTED: "Look for a route that accepts the number as submitted.",
+        PREFLIGHT_PASSED: "Keep the original number. Delivery is still unknown.",
+        INSUFFICIENT_EVIDENCE: "Check the missing details and when the evidence applies.",
       }[row.category],
       layers: {},
     };
@@ -1349,7 +1349,7 @@ function createDashboard(DATA) {
     } catch {
       if ($("#fileState") === status) {
         status.textContent = t(
-          "Could not read the batch. Check file type, columns, size and row count. Use the CLI output for a redacted report.",
+          "Couldn’t read the batch. Check the file type, columns, size and row count. For a redacted report, use the JSONL output from sms-preflight batch.",
           "无法读取。请检查类型、字段、文件大小及行数。脱敏结果应来自批量命令行输出。",
         );
         status.className = "warning";

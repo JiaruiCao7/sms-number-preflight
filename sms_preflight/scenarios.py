@@ -1,4 +1,4 @@
-"""Generate synthetic strings in memory. Never publish a routable fixture list."""
+"""Build examples in memory. A generated number could still belong to someone."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ DAY = date.fromisoformat(load_policy()["snapshot"])
 
 
 def synthetic(prefix: str, width: int) -> str:
-    """Pad only inside this synthetic fixture factory, never in the engine."""
+    """Only the examples use padding. The engine keeps the submitted digits."""
     return prefix.ljust(width, "0")
 
 
@@ -94,7 +94,7 @@ def demo():
 
 
 def _library_only(case):
-    """A common naive gate. Pass the original if the parsed range is valid."""
+    """Check the parsed range without looking at the input contract or route."""
     mode = case.options.get("mode", "digits")
     context = case.options.get("origin") if mode == "idd" else case.options.get("region")
     try:
@@ -105,7 +105,7 @@ def _library_only(case):
 
 
 def evaluation_cases():
-    # Labels are manually specified contract/structural expectations, never delivery truth.
+    # These labels describe what each contract requires. We have no delivery outcomes.
     hk = synthetic("8525470", 11)
     allow = [
         Case("H2 digits", hk),

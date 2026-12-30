@@ -2,21 +2,35 @@
 
 [![Offline checks](https://github.com/JiaruiCao7/sms-number-preflight/actions/workflows/ci.yml/badge.svg)](https://github.com/JiaruiCao7/sms-number-preflight/actions/workflows/ci.yml)
 
-**Can this A2P SMS recipient request go to this route exactly as submitted?**
+**If a customer submits `+8525470XXXX` and we reject it, what exactly are we asking them to change?**
 
-A Hong Kong mobile number can contain a zero. A plus sign can be required on one interface and forbidden on another. A well-formed fixed-line number can fail a specific SMS route. Each case calls for a different response to the customer.
+I’d start with the `+`. If our API only accepts digits, I’d ask the customer to resubmit. But if we agreed to accept the `+` and then chose a route that can’t take it, I’d check our route first.
 
-The Python library, CLI and bilingual dashboard explain each decision and preserve the original input. Checks run offline. The project never sends a message, probes a handset, queries a live network or bills a customer.
+Either way, the customer gave us exactly the same number.
 
-**[Try the offline dashboard](examples/dashboard.html)** · [Dashboard guide](docs/dashboard.md)
+I built this tool to see which problems we could catch before passing an international A2P SMS request to a supplier. It checks the number **exactly as submitted** and suggests a next step. The built-in checks run offline. They never edit the number, send an SMS, contact a carrier or charge anyone.
 
-On GitHub, choose **Download raw file** on the linked file, then open `dashboard.html` locally in a modern browser. No installation is needed for the synthetic demo. In **Number check**, switch **Plus under plus** to **Digits only** and watch the reason change. To process your own input locally, install the Python package below.
+[Try the dashboard](examples/dashboard.html) · [Walk through a batch](docs/dashboard.md) · [中文说明](docs/guide.zh-CN.md) · [Check the sources](docs/evidence.md) · [Reproduce the results](docs/measurement.md)
 
-[中文设计说明](docs/guide.zh-CN.md) · [Rule evidence](docs/evidence.md) · [Evaluation and costs](docs/measurement.md) · [Metadata and rollback](docs/maintenance.md)
+## Try the same number three ways
+
+On GitHub, open [dashboard.html](examples/dashboard.html), choose **Download raw file** and open the saved file in your browser. You can run the examples without installing Python.
+
+In **Number check**, choose **Plus under plus**. Leave the number alone. Change just one setting at a time.
+
+| Input contract | Downstream route | Result | What I’d do next |
+|---|---|---|---|
+| Plus format | Sandbox | `ALLOW / UNCHANGED` | Keep the `+` and the zero in `5470`. Both belong in this submission. |
+| Digits only | Sandbox | `REJECT / BAD_SYNTAX` | Ask the customer to resubmit in the agreed format. |
+| Plus format | Digits only | `REJECT / ROUTE_FORMAT` | Check whether another route accepts the original input. |
+
+Use **Restore case** before the last row. The four `X` characters hide the last four digits. A literal `X` will fail the format check.
+
+Now choose **Expired**. I wouldn’t reject a customer’s number just because our own records are out of date. The engine returns `REVIEW` and holds the request until we can check the evidence it needs.
 
 ## Try it in two minutes
 
-Use Python 3.10 or later. Run from the repository root.
+Use Python 3.10 or later for the command line, the local dashboard or the Python API.
 
 ```bash
 git clone https://github.com/JiaruiCao7/sms-number-preflight.git
@@ -29,7 +43,9 @@ python -m sms_preflight demo
 python -m unittest discover -s tests -v
 ```
 
-On Windows PowerShell, activate with `.\.venv\Scripts\Activate.ps1`. For redirected input use `Get-Content examples/input.csv | sms-preflight batch --format csv`. Use UTF-8 input and preserve text columns when exporting CSV. The demo generates synthetic test strings in memory. Never send them, as a generated string could coincide with a subscriber.
+On Windows PowerShell, activate the environment with `.\.venv\Scripts\Activate.ps1`.
+
+Compare the demo output with [the 25 redacted cases](examples/demo.jsonl). You should see **14 passes, 6 reviews and 5 rejections**. For each pass, `same_input` tells you whether the engine handed back the very same string object. The demo builds synthetic numbers in memory. Never send messages to them. A generated number could still belong to someone.
 
 ### Start the dashboard
 
@@ -37,27 +53,24 @@ On Windows PowerShell, activate with `.\.venv\Scripts\Activate.ps1`. For redirec
 python -m sms_preflight dashboard
 ```
 
-Open [127.0.0.1:8765](http://127.0.0.1:8765/) on the same machine. Stop with **Ctrl+C**. Choose **Run check** for one original string or **Batch check → Run locally** for CSV or JSONL. The local service returns a redacted report. It binds only to loopback. Keep it off public networks.
+Open [127.0.0.1:8765](http://127.0.0.1:8765/) on the same computer. For a new request, choose **Number check → Local input**. For a file, use **Batch check → Run locally**. The local service returns a redacted report. Keep it on loopback and press **Ctrl+C** in the terminal to stop it.
 
-The overview starts with **simulated traffic**. Choose **Batch check → Open 25 test cases** to count each case once. Click a decision, then a reason, to see which records need correction or route review. In **Delivery & cost**, move the slider to see why a higher submitted delivery rate can coexist with exactly 80 confirmed deliveries.
+The overview starts with simulated traffic. Choose **Batch check → Open 25 test cases** to count each example once. Click a decision and then a reason to find the affected rows. The [dashboard guide](docs/dashboard.md) explains which panels use your batch.
 
-### What the demo checks
+### A few more cases to try
 
-Each row below represents a separate request. `X` hides digits in this table. `demo` uses a fixed replay date of 2026-12-29 and compares the actual input with the in-memory handoff.
-
-| Input shown masked | Declared mode and route | Decision | Reason |
+| Masked input or scenario | Mode and route | Decision | Reason |
 |---|---|---|---|
-| `+8525470XXXX` | digits / sandbox | REJECT | BAD_SYNTAX |
-| Same input | plus / sandbox | ALLOW | UNCHANGED |
-| Same input | plus / digits-only | REJECT | ROUTE_FORMAT |
-| `008525470XXXX` | idd from CN / sandbox | ALLOW | UNCHANGED |
-| `0085205470XXXX` | idd from CN / sandbox | REJECT | HK_EXTRA_ZERO |
-| `+8523120XXXX` | plus / sandbox | ALLOW | UNCHANGED |
-| Same input | plus / plus-hk | REJECT | HK_FIXED_ROUTE |
-| Mobile example with a different simulated current provider | digits / sandbox | ALLOW | UNCHANGED |
-| Normal subscriber after the policy window | digits / sandbox | REVIEW | STALE_SNAPSHOT |
+| `008525470XXXX` | `idd` from CN / `sandbox` | ALLOW | UNCHANGED |
+| `0085205470XXXX` | `idd` from CN / `sandbox` | REJECT | HK_EXTRA_ZERO |
+| `+8523120XXXX` | `plus` / `sandbox` | ALLOW | UNCHANGED |
+| `+8523120XXXX` | `plus` / `plus-hk` | REJECT | HK_FIXED_ROUTE |
+| Mobile number with a different simulated current provider | `digits` / `sandbox` | ALLOW | UNCHANGED |
+| Subscriber check after the policy expires | `digits` / `sandbox` | REVIEW | STALE_SNAPSHOT |
 
-See [all 25 redacted scenarios](examples/demo.jsonl). A live check uses UTC and the bundled snapshot, valid for this experiment from **2026-12-29 through 2027-01-28** inclusive. After that, checks needing metadata defer until an audited update. This review deadline is an engineering choice. See the [refresh procedure](docs/maintenance.md).
+Look at the position of the zero in the first two rows. In `5470` it’s part of the local number. In the second row there’s an extra zero between `852` and the eight subscriber digits. The tool flags it and leaves the correction to the customer.
+
+The demo replays the policy on **2026-12-29**, except for the expiry case. New checks use the current UTC date. This snapshot covers **2026-12-29 to 2027-01-28 inclusive**. I chose that review window for this project. If you see `STALE_SNAPSHOT`, follow the [refresh procedure](docs/maintenance.md).
 
 ## Use the CLI
 
@@ -70,28 +83,32 @@ sms-preflight risk
 sms-preflight cost
 ```
 
-`python -m sms_preflight` is equivalent to `sms-preflight`. One JSON object goes to `check`. A CSV with a header or one JSON object per line goes to `batch`. Output is redacted JSON, one object per record. Input examples intentionally include incomplete or masked strings to exercise failure paths. Literal `X` fails the interface. Use `demo` for positive paths.
+You can substitute `python -m sms_preflight` for `sms-preflight`. In PowerShell, use `Get-Content examples/input.csv | sms-preflight batch --format csv`.
 
-| Field | Contract |
+Pass one JSON object to `check`. For `batch`, use UTF-8 CSV with a header or one JSON object per line. Keep phone numbers as text from the start. A spreadsheet may already have dropped a plus sign or a leading zero by the time you export the file. The [input examples](examples) include incomplete and masked strings so you can try the error paths. Use `demo` to see passing examples.
+
+| Field | What to supply |
 |---|---|
-| `raw_number` | Required string, no trimming, Unicode normalization, punctuation, extension or implicit numeric conversion |
-| `mode` | `digits` by default, or `plus`, `idd`, `national` |
-| `origin` | Required for `idd`. Reviewed access prefixes are `00` for CN, MY and IT, `011` for US, CA and PR |
-| `region` | Required for `national`. Use an uppercase reviewed region. The profile expects the complete domestic digit presentation |
-| `scope` | Defaults to `subscriber`. Other scopes go to the special-service review queue |
-| `route` | Defaults to `sandbox`. Also `digits-only` or `plus-hk`. Unknown profiles defer |
+| `raw_number` | The original string. The engine won’t trim spaces, normalise characters, convert numbers to text or strip punctuation or extensions. |
+| `mode` | `digits` (default), `plus`, `idd` or `national` |
+| `origin` | Required for `idd`. The example uses `00` for CN, MY and IT, and `011` for US, CA and PR. |
+| `region` | Required for `national`. Use an uppercase region code from the [policy](sms_preflight/policy.json). |
+| `scope` | Defaults to `subscriber`. Other services need a separate review. |
+| `route` | `sandbox` (default), `digits-only` or `plus-hk`. An unknown route needs review. |
 
-`digits` expects ASCII calling code + national significant number. `plus` requires one leading `+`. `idd` requires the declared origin's access prefix instead. `national` compares digits against the library's domestic display on a copy. None of these modes rewrites the handoff. Context is explicit. Origin and default region apply only in their respective modes.
+`digits` takes the calling code followed by the national significant number, all in ASCII digits. `plus` adds one leading `+`. `idd` uses the international access prefix for the declared origin instead. `national` expects the full domestic form in digits. The engine parses a copy and checks that the digits still match the declared format.
 
-The sandbox accepts all four presentations. The digits-only example accepts one. The plus-only example adds a Hong Kong fixed-line restriction. These are **teaching profiles**. A trusted integration should set the profile, scope and clock itself. Never let an untrusted row select a production route. The CLI is an offline scenario player.
+The sandbox accepts all four modes. `digits-only` accepts just `digits`. `plus-hk` requires `plus` and restricts Hong Kong fixed lines when the block and number type agree. These are example routes. In an integration, let trusted code choose the route, scope and clock. An uploaded row shouldn’t control production routing.
 
-For example, `{"raw_number":"0060","mode":"idd"}` produces the following projection. The full record also includes versions, evidence IDs, layers and a customer action.
+Try `{"raw_number":"0060","mode":"idd"}`. We need the dialling origin to interpret the prefix. Here’s the relevant part of the report.
 
 ```json
 {"decision":"REVIEW","category":"INSUFFICIENT_EVIDENCE","reason":"ORIGIN_REQUIRED","target":"REQUEST"}
 ```
 
-Batch results use a 1-based `record` ordinal. Missing columns, duplicate JSON keys and malformed JSON rows fail as `BAD_RECORD`. A broken CSV stream or header exits with code 2. Discard partial output on a stream failure. A processed REJECT or REVIEW is data and exits normally. No phone numbers belong in command arguments, logs or issue reports.
+Each redacted JSON result includes the rule and library versions, evidence IDs, individual checks and a next step. Batch results also include `record`, starting at 1. Use it to find the row in the original file.
+
+A malformed JSON row, duplicate JSON key or missing CSV field gives `BAD_RECORD`. A broken CSV stream or invalid header exits with code 2. Discard partial output in that case. A completed `REJECT` or `REVIEW` is a normal result. Keep recipient numbers out of command arguments, logs and issue reports.
 
 ## Integrate locally
 
@@ -107,30 +124,33 @@ def inspect_recipient(raw_number: str):
     return result.report
 ```
 
-Use only `report` for audit output. `handoff` is private delivery data. Do not serialize the entire object. `as_of` and `policy` are Python-only controls for trusted replay. `load_policy()` returns a fresh copy. An optional `ProviderLookup` can add a provider label without changing the decision. No adapter is installed by default.
+Use `report` for the audit trail. `handoff` can contain the original number, so never serialise the whole result. For a trusted replay, Python also accepts `as_of` and `policy`. `load_policy()` returns a fresh copy. An optional `ProviderLookup` can add a current provider label without changing the decision. The default installation makes no lookup.
 
-| Decision | Meaning and next action |
+| Decision and category | What to do |
 |---|---|
-| ALLOW / PREFLIGHT_PASSED | The scoped checks passed. Preserve the input and separately enforce consent, sender, content, destination and product policies |
-| REJECT / INVALID_INPUT | The declared interface failed. Request a fresh submission |
-| REJECT / NUMBER_PLAN_CONFLICT | The submitted structure conflicts with a scoped rule. Return the specific issue |
-| REJECT / ROUTE_UNSUPPORTED | This route cannot take the unchanged request. Choose a compatible route or request resubmission |
-| REVIEW / INSUFFICIENT_EVIDENCE | Resolve missing context, unsupported scope, stale evidence or conflicting sources before proceeding |
+| ALLOW / PREFLIGHT_PASSED | Keep the original string. Check consent, sender, content, destination and product rules separately. |
+| REJECT / INVALID_INPUT | Ask for a fresh submission in the agreed format. |
+| REJECT / NUMBER_PLAN_CONFLICT | Point out the specific conflict with the numbering plan. |
+| REJECT / ROUTE_UNSUPPORTED | Look for a compatible route or ask for a new submission. |
+| REVIEW / INSUFFICIENT_EVIDENCE | Check the missing context, service scope, dates or conflicting sources before proceeding. |
 
-`layers` separates interface, parser round trip, possible length, library match, structural check, plan region, area status, block evidence, number type, allocation label, current provider, parent, settlement, activation, SMS capability, route and delivery. Unknown facts remain `UNKNOWN`. A preflight pass makes no promise of delivery or ownership.
+Look at `layers` if you need to explain a decision. A range can match the numbering plan while the current provider, activation, SMS capability and delivery all remain `UNKNOWN`. A pass tells you only that the request cleared these checks.
 
-## What the experiment can measure
+## What did the extra checks catch?
 
-On the 17 hand-labelled [contract cases](sms_preflight/scenarios.py), the library-only gate missed six of nine expected rejections. The rule engine caught nine, passed five and deferred three. These cases exercise known rules. They provide no estimate of production accuracy, cost savings or fraud.
+Run `sms-preflight evaluate` to compare the three methods on [17 hand-labelled cases](sms_preflight/scenarios.py). Parsing and checking the number range caught three of the nine requests that should have failed. Four more broke the input format. The remaining two needed route information. The full check caught all nine, passed five and held three for review.
 
-The risk example compares 2/4 with 200/400 in the same cohort. The cost example shows how 80 confirmed deliveries can turn into an apparent increase from 80% to 88.89% by changing the denominator. With only carrier receipts, OTP entry and verification stay unknown.
+These cases exercise specific rules. I can’t use them to estimate how often we’d block a request that should have gone through.
+
+There’s a similar catch with delivery rates. In **Delivery & cost**, move **Failures withheld** from 0 to 10. The rate per submission rises from 80% to 88.9% on screen. **How many more messages got a delivery confirmation?** We still have 80, exactly where we started. With supplier receipts alone, we also can’t tell who entered a verification code.
+
+The [measurement notes](docs/measurement.md) show the arithmetic, the assumptions behind the charges and how I’d test the rules alongside existing traffic.
 
 ## Scope and files
 
-- [Engine](sms_preflight/engine.py) and [policy](sms_preflight/policy.json) cover CN, MY, HK, IT and four reviewed NANP areas in US, CA and PR. Other areas defer. The three HK block examples are deliberately sparse.
-- [Batch risk](sms_preflight/risk.py) and [funnel and charges](sms_preflight/funnel.py) use [synthetic parameters](sms_preflight/experiment.json). They have no path into recipient decisions.
-- [Dashboard](sms_preflight/dashboard.py) assembles the [interface](sms_preflight/ui) and synthetic replay from the same engine used by the CLI. The [portable HTML](examples/dashboard.html) is regenerated and compared in CI.
-- [Tests](tests), [CLI examples](examples) and [CI](.github/workflows/ci.yml) support independent replay.
-- [Evidence](docs/evidence.md) records the sources and uncertainties. This project has no live portability, activation, current assignment, SIM, consent or recipient-level delivery database.
+- The [engine](sms_preflight/engine.py) and [policy](sms_preflight/policy.json) cover mainland China, Malaysia, Hong Kong, Italy and four area codes under `+1` in the US, Canada and Puerto Rico. The policy lists just three Hong Kong prefixes. It doesn’t check every exchange or individual assignment.
+- The [batch risk](sms_preflight/risk.py) and [delivery and cost](sms_preflight/funnel.py) examples use [synthetic inputs](sms_preflight/experiment.json). Neither changes a recipient’s decision.
+- The [dashboard](sms_preflight/dashboard.py) uses the same engine as the CLI. [CI](.github/workflows/ci.yml) runs the [tests](tests) and checks the [portable HTML](examples/dashboard.html) against a fresh export from the [interface](sms_preflight/ui).
+- The [evidence register](docs/evidence.md) links each rule to its sources and limits. There’s no live database of number portability, activation, SIM status, consent, ownership or delivery.
 
-[MIT](LICENSE) covers original project work. External materials retain their own terms. See [third-party notices](docs/maintenance.md#rights-and-data).
+[MIT](LICENSE) covers the original work in this repository. External materials keep their own terms. See the [third-party notices](docs/maintenance.md#rights-and-data).

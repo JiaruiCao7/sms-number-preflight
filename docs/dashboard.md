@@ -1,66 +1,78 @@
-# Working through a batch
+# Which requests need a second look?
 
-The dashboard answers three operational questions. Which requests need attention? Who can resolve each issue? How much of an apparent improvement in delivery comes from sending fewer requests?
+If you open the dashboard and see 17,791 checks, you might wonder where all those requests came from. I used 25 synthetic cases and repeated them across a fictional calendar so you can explore changes in volume. To see what the rules actually do, I’d start with one case.
 
-## Pick an edition
+## Follow one rejection back to the route
+
+Download [dashboard.html](../examples/dashboard.html) and open it in a browser with JavaScript enabled. The file includes the data, charts, styles and icons. Only the links to GitHub need an internet connection. The dashboard opens in Chinese if your browser language is Chinese and in English otherwise. You can switch languages at the bottom of the menu.
+
+1. Choose **Batch check → Open 25 test cases**. You’ll see 14 passes, six reviews and five rejections. Each test now counts once.
+2. Open **Request log**, search for `HK_FIXED_ROUTE` and select the matching row. Look at **Number type**, **Allocation** and **Route support**. The first two explain why the restriction applies to this request.
+3. Select **Try this case**. Change **Downstream route** from **Plus · HK** to **Sandbox**. The request passes. Open **All evidence** and check **In service**, **SMS capability** and **Delivery**. All three are still unknown.
+4. Now choose **Plus under plus** in **Number check**. Change **Input contract** to **Digits only**. The customer would need to resubmit under that contract. Choose **Restore case** to undo the change.
+5. Choose **Expired**. You’ll see `STALE_SNAPSHOT`. Open **All evidence** to find the rule version, evidence IDs and suggested next step.
+
+In step 3 we changed the route. In step 4 we changed what we’d agreed to accept from the customer. That’s the distinction I’d want to be able to explain before asking anyone to correct a number.
+
+## Which version do I need?
 
 | Task | [Portable HTML](../examples/dashboard.html) | Local Python dashboard |
 |---|---|---|
-| Replay a masked example under different contracts | Yes | Yes |
-| Explore the 25 scenarios or simulated traffic | Yes | Yes |
-| Read a redacted batch report in the browser | Yes | Yes |
-| Export the filtered request log | Yes | Yes |
-| Check a new original number or raw file | Unavailable | Yes, on the same computer |
-| Send SMS, query carriers or receive live receipts | Unavailable | Unavailable |
+| Try different contracts on a masked example | Yes | Yes |
+| Explore the 25 cases or simulated traffic | Yes | Yes |
+| Open a redacted report and export filtered rows | Yes | Yes |
+| Check a new number or a raw file | No | Yes, on this computer |
+| Send SMS, query carriers or receive live receipts | No | No |
 
-Download the portable file and open it in a current browser with JavaScript enabled. It includes all styles, icons, charts and demo data. Only the links to GitHub require a connection. The interface defaults to the browser language for Chinese and to English otherwise. Use the language button at the bottom of the navigation menu to switch.
+Python runs every combination of example, format, context and route when it generates the portable file. The browser looks up the corresponding redacted report. It only has a masked version of each example. Replays use a fixed date with one separate expiry case. New checks use today’s UTC date. See [when to refresh the rules](maintenance.md).
 
-For new checks, [install the package](../README.md#try-it-in-two-minutes), then run the following command.
+For new checks, [install the package](../README.md#try-it-in-two-minutes) and run this command.
 
 ```bash
 python -m sms_preflight dashboard
 ```
 
-Open [http://127.0.0.1:8765/](http://127.0.0.1:8765/) in the browser on that computer. Use `--port 8766` if the first port is occupied. Press **Ctrl+C** in the terminal to stop the listener.
+Open [http://127.0.0.1:8765/](http://127.0.0.1:8765/) on the same computer. If that port is busy, add `--port 8766` and change the port in the address. Press **Ctrl+C** in the terminal to stop the service.
 
-## Diagnose a request
+## Check a file or open an existing report
 
-1. In **Batch check**, choose **Open 25 test cases**. Each case gets one vote. The 14 passes, six reviews and five rejections describe these fixtures only.
-2. Select **Fixed line restricted**. Open the record to see `HK_FIXED_ROUTE`. The allocation and line type support the finding, and the restriction applies to the selected route.
-3. Select **Try this case**, then change **Downstream route** from **Plus · HK** to **Sandbox**. The same input now passes. A different route can change the decision while activation, SMS capability and actual delivery remain unknown.
-4. In **Number check**, select **Plus under plus**. Change the input contract to **Digits only**. This time the customer needs to resubmit. **Restore case** returns to the original contract.
-5. Select **Expired** to see how a metadata-dependent request is held for review. **All evidence** shows the policy version, source IDs and next action.
+**If you have the original requests**, use **Batch check → Run locally** in the Python dashboard. Choose a UTF-8 CSV or JSONL file with the [CLI fields](../README.md#use-the-cli). The limit is 2 MiB and 2,500 rows. Store the numbers as text so you keep the leading zeros. Try [input.csv](../examples/input.csv) first. Its four masked or incomplete rows give two rejections and two reviews.
 
-Every combination in the portable demo is evaluated in Python during export. The file stores a masked string and an index of redacted results. The rule date is fixed, including a separate expiry scenario. The installed engine uses the current UTC date for new checks. See [snapshot maintenance](maintenance.md) for the review deadline.
-
-## Bring a batch to the local edition
-
-In **Batch check → Run locally**, select a UTF-8 CSV or JSONL file with the [CLI fields](../README.md#use-the-cli). Limits are 2 MiB and 2,500 rows. For a safe trial use [input.csv](../examples/input.csv). Its four deliberately incomplete or masked requests exercise two rejections and two reviews. Keep leading zeros by storing the original as text.
-
-To explore a report in either edition, first run the CLI in a shell with byte-preserving redirection. The following command works in Bash and Windows Command Prompt.
+**If you have a redacted report**, open it in **Batch check** in either version. To make one from the same four rows, run this in Bash or Windows Command Prompt.
 
 ```bash
 sms-preflight batch --format csv < examples/input.csv > checks.jsonl
 ```
 
-In **Batch check**, select the result file. The reader accepts this version's redacted batch output, up to 5 MiB and 2,500 rows, with consecutive `record` ordinals starting at 1. It discards free-text advice in favor of category guidance. The compact `demo.jsonl` fixture and the CSV export have different schemas. Neither is an input report.
+Choose `checks.jsonl`. The reader expects the redacted output from this version of `batch`, up to 5 MiB and 2,500 rows. The `record` numbers must start at 1 and increase by one. The reader replaces free-text advice with guidance for the decision category. The shorter `demo.jsonl` file and the CSV you export from **Request log** use different formats and won’t open as reports.
 
-The overview and request log now use only the selected batch. Untimed rows have a ranked reason chart. Each bar shows its share of the selected decisions. Select a bar or a status card to see the underlying requests. Use **Request log** to narrow the results by region, decision, search text and reason. **Export CSV** includes every matching row across pages. Row IDs retain the original order for reconciliation. The file excludes recipients, original text and handoff values. Treat exported metadata as sensitive.
+### Find the rows behind a count
 
-## Read the numbers
+**Overview** and **Request log** now show only your batch. With no traffic history, the chart ranks reasons instead. Each bar shows a share of the selected decisions. Choose a bar or a decision card to see the rows behind it.
 
-- **Demo traffic** uses a seeded, fictional 56-day calendar with repeated cases. Choose 7, 14 or 28 days. The dashed line covers the preceding window. Hover over the plot or use the arrow keys. All dates, counts and changes in this view are illustrative. The default 17,791 checks count simulated requests. Several can refer to the same fixture.
-- **Batch risk** compares four simulated cohorts. Look at carrier coverage before interpreting a share. Without current-provider data, all 400 current providers are unknown. No batch flag changes a recipient decision.
-- **Delivery & cost** holds the 80 confirmed deliveries fixed. Removing ten known failures takes downstream submissions from 100 to 90. The submitted rate rises to 88.9% while the rate per original request remains 80%. The second slider applies an additional assumed loss in demo credits. The separate six-request replay shows why OTP entry and verification require customer-side events.
-- **Benchmarks** uses 17 hand-labelled contract cases, independent of the overview. Run `sms-preflight evaluate` for machine-specific timing. The [measurement notes](measurement.md) explain what these comparisons support.
+In **Request log**, narrow the list by region, decision, reason or search text. **Export CSV** includes every matching row across pages. Use the row ID to find the original record. The export leaves out the recipient, raw input and handoff value. The remaining metadata can still be sensitive.
 
-Risk, cost and benchmarks always use their own synthetic inputs. Importing a batch does not estimate its delivery, treatment effect, current carrier mix or actual charges.
+## Which figures come from my file?
+
+Only **Overview** and **Request log** use your imported batch. The three analysis pages each use a separate synthetic example.
+
+| View | What to try | What to look for |
+|---|---|---|
+| **Demo traffic** | Choose 7, 14 or 28 days. Hover over the plot or use the arrow keys. | The dashed line shows the preceding period. The default 14 days contain 17,791 simulated checks. All 56 days use the same seeded calendar. |
+| **Batch risk** | Compare the four scenarios. Check coverage before looking at the share. | Without a provider lookup, all 400 current providers are unknown. A batch signal never changes a recipient’s decision. |
+| **Delivery & cost** | Set **Failures withheld** to 0 and then 10. Move the second slider to add a cost for a mistaken rejection. | Submissions fall from 100 to 90. The rate rises to 88.9% and the confirmed count stays at 80. The amounts are in demo credits. |
+| **Delivery & cost** | In the separate six-request example, switch from **Receipts only** to **With OTP feedback**. | The same receipts now sit alongside application events. Those events tell us how many codes were entered and how many passed verification. |
+| **Benchmarks** | Compare the three methods on 17 hand-labelled cases. Run `sms-preflight evaluate` for timings on your machine. | Four of the library-only misses concern format and two concern routing. |
+
+The [measurement notes](measurement.md) explain how to reproduce those figures. Importing a file can’t tell us its actual delivery rate, current provider mix, charges or the effect of a new rule.
 
 ## Privacy and reproducibility
 
-Use the local listener only on a trusted workstation. It has no user accounts, TLS or multi-user isolation. Keep it on loopback and avoid proxies, shared hosts and port forwarding. It accepts same-origin browser checks and returns redacted reports. The app has no analytics, third-party scripts, persistent recipient store or request logs. Files you save, clipboard contents, browser extensions and device history are outside its control. **Demo traffic** clears the imported batch from the app. Closing or refreshing the tab also discards the session.
+Use the local service on a trusted workstation. It listens on loopback and accepts same-origin browser checks. It has no user accounts, TLS or isolation between users. Keep it off shared hosts, proxies and forwarded ports.
 
-The portable example is generated from [dashboard.py](../sms_preflight/dashboard.py) and [the UI files](../sms_preflight/ui). Regenerate from the repository root after changing the engine, scenarios or interface. The JavaScript tests use Node's built-in test runner. Node is optional for dashboard users.
+The app has no analytics, third-party scripts, persistent recipient store or request logs. **Demo traffic** clears the imported results. Refreshing or closing the tab also ends the session. Files you save, clipboard contents, extensions and device history remain outside the app’s control.
+
+After editing [dashboard.py](../sms_preflight/dashboard.py), the [interface](../sms_preflight/ui), the engine or the examples, regenerate the portable file from the repository root.
 
 ```bash
 python -m sms_preflight dashboard --export > examples/dashboard.html
@@ -68,4 +80,4 @@ python -m unittest discover -s tests -v
 node --test tests/dashboard.test.cjs
 ```
 
-For PowerShell, use `cmd /c "python -m sms_preflight dashboard --export > examples/dashboard.html"` to preserve the UTF-8 bytes. CI checks the exported file against the committed example on Python 3.12.
+In PowerShell use `cmd /c "python -m sms_preflight dashboard --export > examples/dashboard.html"` to preserve the UTF-8 bytes. CI compares the exported file with the committed example on Python 3.12. You only need Node for the JavaScript tests.

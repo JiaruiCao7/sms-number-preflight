@@ -1,4 +1,4 @@
-"""Replay synthetic recipient cohorts and configurable settlement scenarios."""
+"""Count delivery outcomes and calculate customer and supplier charges separately."""
 
 from __future__ import annotations
 
@@ -52,7 +52,7 @@ class Attempt:
 
 @dataclass(frozen=True)
 class Request:
-    # An opaque ID, never a phone number. Attempt index is stable within this ID.
+    # Give each recipient request an opaque ID. Keep retry order stable within that ID.
     uid: str
     decision: str
     attempts: tuple[Attempt, ...] = ()
@@ -97,7 +97,7 @@ def unique(rows):
 
 
 def _otp(rows, window):
-    """A missing instrumented event stream is different from an observed zero."""
+    """Only report zero entries when we have feedback for every issued code in the group."""
     issued = [r for r in rows if r.issued]
     delivered = [r for r in issued if r.outcome(window) == "DELIVERED"]
     result = {"issued": len(issued), "input_rate": "UNKNOWN"}

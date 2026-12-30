@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "sms-number-preflight"
 version = "0.2.0"
-description = "Offline, evidence-aware A2P SMS recipient checks with unchanged handoff"
+description = "Offline checks for SMS recipient numbers, input formats and route restrictions."
 requires-python = ">=3.10"
 readme = "README.md"
 license = "MIT"

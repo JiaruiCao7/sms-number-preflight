@@ -1,4 +1,4 @@
-"""Self-contained demo and loopback-only companion to the offline CLI."""
+"""Build the offline demo or serve the dashboard on this computer."""
 
 from __future__ import annotations
 
@@ -30,7 +30,7 @@ def _contexts(mode, policy):
 
 
 def _replays(policy):
-    """Run the actual engine. Only a masked example and an index of redacted reports leave here."""
+    """Run each combination in Python and keep only masked examples and redacted reports."""
     reports, indexes, catalog = [], {}, []
     for case in cases():
         opts = {"as_of": DAY, **case.options}
@@ -71,7 +71,7 @@ def _replays(policy):
 
 
 def _timeline(catalog, reports):
-    """A fictional calendar weights actual case results. Never infer historical performance."""
+    """Repeat the 25 cases across a fictional calendar to illustrate changes in volume."""
     rng = Random(771)
     groups = {name: [] for name in ("ALLOW", "REVIEW", "REJECT")}
     for idx, case in enumerate(catalog):
@@ -125,7 +125,7 @@ def _timeline(catalog, reports):
 
 
 def _cost_sweep():
-    """Recalculate the known-outcome thought experiment at each slider stop."""
+    """Hold back one more known failure at each step and keep all 80 confirmations."""
     success = funnel.Attempt(1, True, (funnel.Receipt(1, "DELIVERED", 1),))
     failure = funnel.Attempt(1, True, (funnel.Receipt(1, "FAILED", 2),))
     rows = [
@@ -144,7 +144,7 @@ def snapshot():
     policy = load_policy()
     catalog, reports = _replays(policy)
     benchmark = evaluate(rounds=2)
-    # Wall-clock timing belongs to the CLI benchmark, never to a frozen replay.
+    # Timings vary by machine, so only the CLI reports them.
     for model in benchmark["results"].values():
         model.pop("median_batch_us_per_record")
     return {
@@ -175,7 +175,7 @@ def page(*, live: bool) -> bytes:
 
 
 def process(body: bytes, kind: str):
-    """Consume one local request without retaining inputs or returning a handoff."""
+    """Check a local submission and return only the redacted reports."""
     if len(body) > MAX_BYTES or kind not in ("single", "csv", "jsonl"):
         raise ValueError("Invalid request")
     stream = io.StringIO(body.decode("utf-8-sig"), newline="")

@@ -1,4 +1,4 @@
-"""Read from standard input and emit redacted JSON. No raw command-line values."""
+"""Check SMS requests offline. Read numbers from standard input and return redacted JSON."""
 
 from __future__ import annotations
 
@@ -62,7 +62,8 @@ def redacted(row):
         return check(**row).report
     report = check(None).report
     report.update(
-        reason="BAD_RECORD", next_step="Supply one object with the documented fields."
+        reason="BAD_RECORD",
+        next_step="Check the field names and include raw_number in every record.",
     )
     return report
 
@@ -74,17 +75,21 @@ def emit(obj):
 def main(argv=None):
     parser = Parser(prog="sms-preflight", description=__doc__, allow_abbrev=False)
     sub = parser.add_subparsers(dest="command", required=True)
-    sub.add_parser("check", help="Read one JSON object on stdin")
-    batch = sub.add_parser("batch", help="Read JSONL or CSV on stdin")
+    sub.add_parser("check", help="Check one JSON request from standard input")
+    batch = sub.add_parser("batch", help="Check CSV or JSONL rows from standard input")
     batch.add_argument("--format", choices=["csv", "jsonl"], default="jsonl")
-    sub.add_parser("demo", help="Replay the fixed-date masked scenarios")
-    sub.add_parser("evaluate", help="Compare three gates on contract labels")
-    sub.add_parser("risk", help="Compare two synthetic batches")
-    sub.add_parser("cost", help="Replay synthetic receipts and pricing")
-    dash = sub.add_parser("dashboard", help="Open the local dashboard or export a static demo")
-    dash.add_argument("--port", type=int, default=8765, help="Loopback port (default 8765)")
+    sub.add_parser("demo", help="Replay 25 masked examples on fixed dates")
+    sub.add_parser("evaluate", help="Compare three methods on 17 labelled requests")
+    sub.add_parser("risk", help="Compare carrier shares across four synthetic scenarios")
+    sub.add_parser("cost", help="See how submissions affect delivery rates and costs")
+    dash = sub.add_parser(
+        "dashboard", help="Start the local dashboard or export the offline demo"
+    )
+    dash.add_argument("--port", type=int, default=8765, help="Local port (default 8765)")
     dash.add_argument(
-        "--export", action="store_true", help="Write the synthetic HTML demo to stdout"
+        "--export",
+        action="store_true",
+        help="Write the self-contained HTML demo to standard output",
     )
     args = parser.parse_args(argv)
     try:
